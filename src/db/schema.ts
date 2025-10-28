@@ -5,10 +5,13 @@ import {
   text,
   primaryKey,
   integer,
+  varchar,
+  uuid,
 } from "drizzle-orm/pg-core"
 import postgres from "postgres"
 import { drizzle } from "drizzle-orm/postgres-js"
 import type { AdapterAccountType } from "@auth/core/adapters"
+import { relations } from "drizzle-orm"
 
 // 数据库连接字符串，用于连接 PostgreSQL 数据库
 const connectionString = "postgres://postgres:postgres@localhost:5432/drizzle"
@@ -108,3 +111,37 @@ export const authenticators = pgTable(
     },
   ]
 )
+
+// 定义 files 表结构，用于存储用户上传的文件信息
+// export const files = pgTable("files", {
+//   id: text("id")
+//     .primaryKey()
+//     .$defaultFn(() => crypto.randomUUID()),
+//   name: text("name").notNull(),
+//   size: integer("size").notNull(),
+//   type: text("type").notNull(),
+//   url: text("url").notNull(),
+//   userId: text("userId")
+//     .notNull()
+//     .references(() => users.id, { onDelete: "cascade" }),
+//   uploadedAt: timestamp("uploadedAt", { mode: "date" }).notNull().defaultNow(),
+// })
+
+
+// 定义 files 表结构，用于存储用户上传的文件信息
+export const files = pgTable("files", {
+  id: uuid("id").notNull().primaryKey().defaultRandom(),
+  name:varchar("name",{length:100}).notNull(),
+  type:varchar("type",{length:100}).notNull(),
+  createdAt: timestamp("created_at",{mode:"date"}).notNull().defaultNow(),
+  deleteAt: timestamp("delete_at",{mode:"date"}),
+  path: varchar("path",{length:1024}).notNull(),
+  url: varchar("url",{length:1024}).notNull(),
+  userId:text("user_id").notNull(),
+  contentType:varchar("content_type",{length:100}).notNull(),
+})
+
+// 定义 files 表与其他表的关系，建立文件与用户的一对一关联
+export const filesRelations=relations(files,({one})=>({
+  files:one(users,{fields:[files.userId],references:[users.id]})
+}))
